@@ -52,17 +52,16 @@
         </div>
         <div class="map-layout">
           <div class="map-column">
-            <div class="map-orientation" role="img"
-              aria-label="Map directions: west is at the top, east is at the bottom, north is at the right, south is at the left.">
-              <span class="orientation-west">West</span>
-              <span class="orientation-south">South</span>
-              <span class="orientation-center" aria-hidden="true"></span>
-              <span class="orientation-north">North</span>
-              <span class="orientation-east">East</span>
-            </div>
-            <div class="map-frame">
-              <svg id="cemetery-map" viewBox="0 0 169 217" role="img"
-                aria-label="Interactive cemetery map"></svg>
+            <div class="map-oriented" role="group"
+              aria-label="Map orientation: west is at the top, east is at the bottom, north is at the right, south is at the left.">
+              <span class="map-direction map-direction-west" aria-hidden="true">West</span>
+              <span class="map-direction map-direction-south" aria-hidden="true">South</span>
+              <span class="map-direction map-direction-north" aria-hidden="true">North</span>
+              <span class="map-direction map-direction-east" aria-hidden="true">East</span>
+              <div class="map-frame">
+                <svg id="cemetery-map" viewBox="0 0 169 217" role="img"
+                  aria-label="Interactive cemetery map"></svg>
+              </div>
             </div>
           </div>
           <aside class="map-aside">
