@@ -51,9 +51,19 @@
           </label>
         </div>
         <div class="map-layout">
-          <div class="map-frame">
-            <svg id="cemetery-map" viewBox="0 0 169 217" role="img"
-              aria-label="Interactive cemetery map"></svg>
+          <div class="map-column">
+            <div class="map-orientation" role="img"
+              aria-label="Map directions: west is at the top, east is at the bottom, north is at the right, south is at the left.">
+              <span class="orientation-west">West</span>
+              <span class="orientation-south">South</span>
+              <span class="orientation-center" aria-hidden="true"></span>
+              <span class="orientation-north">North</span>
+              <span class="orientation-east">East</span>
+            </div>
+            <div class="map-frame">
+              <svg id="cemetery-map" viewBox="0 0 169 217" role="img"
+                aria-label="Interactive cemetery map"></svg>
+            </div>
           </div>
           <aside class="map-aside">
             <div class="legend" aria-label="Map legend">
@@ -104,7 +114,7 @@
           <table>
             <thead>
               <tr>
-                <th scope="col">Name</th>
+                <th scope="col" aria-sort="ascending">Name (last name A-Z)</th>
                 <th scope="col">Section / plot</th>
                 <th scope="col">Status / affiliation</th>
                 <th scope="col">Birth</th>

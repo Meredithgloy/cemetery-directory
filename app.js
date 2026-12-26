@@ -11,6 +11,8 @@ const colors = {
 
 const byId = (id) => document.getElementById(id);
 const svgNs = "http://www.w3.org/2000/svg";
+const surnameParticles = new Set(["von", "van", "de", "del", "da", "di", "du", "la", "le", "st"]);
+const nameSuffixes = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
 let plots = [];
 let peoplePlots = [];
 let sectionGroups = new Map();
@@ -30,8 +32,14 @@ function plotNumber(plot) {
 function nameSortParts(name) {
   const parts = String(name || "").trim().split(/\s+/);
   const last = parts[parts.length - 1].replace(/\.$/, "").toLowerCase();
-  const suffix = ["jr", "sr", "ii", "iii", "iv", "v"].includes(last) ? parts.pop() : "";
-  const surname = parts.pop() || "";
+  const suffix = nameSuffixes.has(last) ? parts.pop() : "";
+  let surname = parts.pop() || "";
+  while (
+    parts.length > 1
+    && surnameParticles.has(parts[parts.length - 1].replace(/\.$/, "").toLowerCase())
+  ) {
+    surname = `${parts.pop()} ${surname}`;
+  }
   return [surname, parts.join(" "), suffix];
 }
 
@@ -41,6 +49,11 @@ function compareNamesByLastName(a, b) {
   return aParts[0].localeCompare(bParts[0], undefined, { sensitivity: "base" })
     || aParts[1].localeCompare(bParts[1], undefined, { sensitivity: "base" })
     || aParts[2].localeCompare(bParts[2], undefined, { sensitivity: "base" });
+}
+
+function displayNameByLastName(name) {
+  const [surname, given, suffix] = nameSortParts(name);
+  return `${surname}${given ? `, ${given}` : ""}${suffix ? ` ${suffix}` : ""}`;
 }
 
 function affiliation(plot) {
@@ -364,7 +377,7 @@ function renderDirectory() {
   rows.replaceChildren();
   for (const plot of visible) {
     const row = document.createElement("tr");
-    appendTableCell(row, plot.name, "name-cell");
+    appendTableCell(row, displayNameByLastName(plot.name), "name-cell");
     appendTableCell(row, plotNumber(plot));
     const status = appendTableCell(row, statusText(plot));
     addBadge(status, affiliation(plot));
