@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Searchable public cemetery plot directory and map.">
+    <title>Cemetery Directory</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="eyebrow">A place to remember</p>
+        <h1>Cemetery Directory</h1>
+        <p class="subtitle">Explore the cemetery map or search burial and plot records.</p>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <nav class="tabs" role="tablist" aria-label="Directory views">
+        <button class="tab is-active" id="map-tab" type="button" role="tab"
+          aria-selected="true" aria-controls="map-panel">Cemetery Map</button>
+        <button class="tab" id="directory-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="directory-panel">Plot Directory</button>
+      </nav>
+
+      <section class="panel" id="map-panel" role="tabpanel" aria-labelledby="map-tab">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">169 ft × 217 ft · To scale</p>
+            <h2>Explore the cemetery</h2>
+            <p class="muted">Hover over a section for its plot details. Select a section to keep its details open.</p>
+          </div>
+          <label class="map-search">
+            <span>Find a person or plot</span>
+            <input id="map-search" type="search" placeholder="Name, section, or plot">
+          </label>
+        </div>
+        <div class="map-layout">
+          <div class="map-frame">
+            <svg id="cemetery-map" viewBox="0 0 169 217" role="img"
+              aria-label="Interactive to-scale cemetery map"></svg>
+          </div>
+          <aside class="map-aside">
+            <div class="legend" aria-label="Map legend">
+              <span><i class="swatch occupied"></i>Occupied</span>
+              <span><i class="swatch partial"></i>Partially occupied</span>
+              <span><i class="swatch vacant"></i>Vacant / open</span>
+              <span><i class="swatch closed"></i>Closed / road</span>
+              <span><i class="swatch military"></i>Military veteran</span>
+              <span><i class="swatch gold-star"></i>Gold Star Mother</span>
+            </div>
+            <div id="section-details" class="details-card" aria-live="polite">
+              <h3>Select a section</h3>
+              <p class="muted">Plot names, dates, statuses, and notes will appear here.</p>
+            </div>
+            <p class="map-note">Map layout follows the workbook’s Scale Map. Plot details are from its Plot Directory.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="panel" id="directory-panel" role="tabpanel"
+        aria-labelledby="directory-tab" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Complete records</p>
+            <h2>Plot directory</h2>
+            <p id="record-count" class="muted"></p>
+          </div>
+          <div class="filters">
+            <label>
+              <span>Search all fields</span>
+              <input id="directory-search" type="search" placeholder="Name, section, plot, notes…">
+            </label>
+            <label>
+              <span>Record type</span>
+              <select id="type-filter">
+                <option value="">All records</option>
+                <option value="veteran">Military veterans</option>
+                <option value="gold-star">Gold Star Mothers</option>
+              </select>
+            </label>
+            <label>
+              <span>Plot status</span>
+              <select id="status-filter">
+                <option value="">All statuses</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Section / plot</th>
+                <th scope="col">Status / affiliation</th>
+                <th scope="col">Name</th>
+                <th scope="col">Birth</th>
+                <th scope="col">Death</th>
+                <th scope="col">Notes</th>
+                <th scope="col">Key</th>
+                <th scope="col">Links</th>
+              </tr>
+            </thead>
+            <tbody id="directory-rows"></tbody>
+          </table>
+          <p id="no-results" class="empty-state" hidden>No records match your search.</p>
+        </div>
+      </section>
+      <p id="load-error" class="load-error" role="alert" hidden></p>
+    </main>
+
+    <footer class="site-footer">
+      <p>For informational purposes. Please verify plot details with cemetery records.</p>
+    </footer>
+    <script src="app.js" defer></script>
+  </body>
+</html>

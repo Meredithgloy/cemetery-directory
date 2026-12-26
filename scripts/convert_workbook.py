@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Convert the workbook's plot directory and map section positions to JSON."""
+
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+NS = {
+    "main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "rel": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    "pkgrel": "http://schemas.openxmlformats.org/package/2006/relationships",
+}
+
+
+def column_number(cell_ref):
+    column = re.match(r"[A-Z]+", cell_ref).group()
+    result = 0
+    for char in column:
+        result = result * 26 + ord(char) - ord("A") + 1
+    return result
+
+
+def worksheet_paths(book):
+    workbook = ET.fromstring(book.read("xl/workbook.xml"))
+    relationships = ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))
+    targets = {
+        rel.attrib["Id"]: rel.attrib["Target"]
+        for rel in relationships.findall("pkgrel:Relationship", NS)
+    }
+    paths = []
+    for sheet in workbook.find("main:sheets", NS):
+        target = targets[sheet.attrib[f"{{{NS['rel']}}}id"]]
+        if target.startswith("/"):
+            target = target.lstrip("/")
+        elif not target.startswith("xl/"):
+            target = f"xl/{target}"
+        paths.append((sheet.attrib["name"], target))
+    return paths
+
+
+def shared_strings(book):
+    if "xl/sharedStrings.xml" not in book.namelist():
+        return []
+    root = ET.fromstring(book.read("xl/sharedStrings.xml"))
+    return [
+        "".join(text.text or "" for text in item.findall(".//main:t", NS))
+        for item in root.findall("main:si", NS)
+    ]
+
+
+def cell_value(cell, strings):
+    cell_type = cell.attrib.get("t")
+    if cell_type == "inlineStr":
+        return "".join(text.text or "" for text in cell.findall(".//main:t", NS))
+    value = cell.find("main:v", NS)
+    if value is None:
+        return ""
+    if cell_type == "s":
+        return strings[int(value.text)]
+    return value.text or ""
+
+
+def sheet_rows(book, path, strings):
+    root = ET.fromstring(book.read(path))
+    result = []
+    for row in root.findall(".//main:sheetData/main:row", NS):
+        cells = {}
+        for cell in row.findall("main:c", NS):
+            value = cell_value(cell, strings)
+            if value != "":
+                cells[column_number(cell.attrib["r"])] = value
+        result.append((int(row.attrib["r"]), cells))
+    return result
+
+
+def normalize_section(value):
+    if not value:
+        return ""
+    try:
+        number = float(value)
+    except ValueError:
+        return value.strip()
+    return str(int(number)) if number.is_integer() else str(number)
+
+
+def convert(workbook_path, output_path):
+    with zipfile.ZipFile(workbook_path) as book:
+        sheets = worksheet_paths(book)
+        if len(sheets) < 3:
+            raise ValueError("The workbook must contain at least three worksheets.")
+        strings = shared_strings(book)
+
+        directory_rows = sheet_rows(book, sheets[2][1], strings)
+        headers = {}
+        plots = []
+        current_section = ""
+        fields = [
+            "section",
+            "subSection",
+            "status",
+            "name",
+            "birthDate",
+            "deathDate",
+            "notes",
+            "key",
+            "tombstone",
+            "obituary",
+        ]
+        for row_number, cells in directory_rows:
+            if row_number == 1:
+                headers = {
+                    str(value).strip(): column
+                    for column, value in cells.items()
+                }
+                continue
+            raw_section = cells.get(headers.get("Section", -1), "")
+            if raw_section:
+                current_section = normalize_section(raw_section)
+            record = {
+                "section": current_section,
+                "subSection": str(
+                    cells.get(headers.get("Sub-Section", -1), "")
+                ).strip(),
+                "status": str(cells.get(headers.get("Status", -1), "")).strip(),
+                "name": str(cells.get(headers.get("Name", -1), "")).strip(),
+                "birthDate": str(
+                    cells.get(headers.get("Birth Date", -1), "")
+                ).strip(),
+                "deathDate": str(
+                    cells.get(headers.get("Death Date", -1), "")
+                ).strip(),
+                "notes": str(cells.get(headers.get("Notes", -1), "")).strip(),
+                "key": str(cells.get(headers.get("Key", -1), "")).strip(),
+                "tombstone": str(
+                    cells.get(headers.get("Tombstone Photo / Link", -1), "")
+                ).strip(),
+                "obituary": str(
+                    cells.get(headers.get("Obituary Link", -1), "")
+                ).strip(),
+            }
+            if any(record[field] for field in fields[1:]):
+                plots.append(record)
+
+        scale_rows = sheet_rows(book, sheets[0][1], strings)
+        section_positions = {}
+        for row_number, cells in scale_rows:
+            if row_number <= 3:
+                continue
+            for column, value in cells.items():
+                section = normalize_section(str(value))
+                if section.isdigit() and 1 <= int(section) <= 120:
+                    section_positions.setdefault(
+                        section,
+                        {"x": column - 2, "y": row_number - 1},
+                    )
+
+    missing_positions = sorted(
+        {plot["section"] for plot in plots if plot["section"]}
+        - section_positions.keys(),
+        key=int,
+    )
+    if missing_positions:
+        raise ValueError(
+            "Missing map positions for sections: " + ", ".join(missing_positions)
+        )
+
+    output = {
+        "title": "Cemetery Directory",
+        "map": {"width": 169, "height": 217},
+        "sectionPositions": section_positions,
+        "plots": plots,
+    }
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(output, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"Wrote {len(plots)} plot records across "
+        f"{len(section_positions)} mapped sections to {output_path}"
+    )
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(
+            "Usage: python3 scripts/convert_workbook.py <workbook.xlsx>"
+        )
+    convert(sys.argv[1], "data/plots.json")
