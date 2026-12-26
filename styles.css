@@ -60,8 +60,7 @@ button, input, select { font: inherit; }
 .brand-mark svg { width: 34px; height: 34px; fill: none; stroke: #ddc78f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 7px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 500; letter-spacing: -.025em; }
-.address { margin: 0 0 5px; color: #e0d0aa; font-size: .88rem; font-weight: 600; line-height: 1.4; }
-.subtitle { margin: 0; color: #dce7df; font-size: .96rem; }
+.address { margin: 0; color: #dce7df; font-size: .96rem; line-height: 1.5; }
 .eyebrow {
   margin-bottom: 7px;
   color: #d8c28d;
@@ -230,6 +229,7 @@ tbody tr:hover { background: #f0f5ef; }
 .site-footer { padding: 0 0 28px; color: var(--muted); font-size: .77rem; }
 
 @media (max-width: 900px) {
+  .header-inner { align-items: flex-start; flex-direction: column; gap: 15px; }
   .map-layout { grid-template-columns: 1fr; }
   .map-aside { grid-template-columns: 1fr 1fr; }
   .map-note { grid-column: 1 / -1; }
