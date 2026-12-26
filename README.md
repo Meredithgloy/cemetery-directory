@@ -39,3 +39,8 @@ military-affiliation plots into the standard occupied category; the directory
 lists named occupied plots only. Review the workbook before replacing it,
 because its notes and reserved records are publicly accessible in the source
 file.
+
+When a section is selected, its plot layout distinguishes fully occupied plots
+in red, veterans in blue, reserved plots in purple, and Gold Star Mothers in
+gold. Split grave records are shown as two half-height plots within the shared
+grave space.

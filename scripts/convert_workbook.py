@@ -209,7 +209,30 @@ def convert(workbook_path, output_path):
                     plot_positions[f"{section}-{subsection}"] = {
                         "x": column - 2,
                         "y": row_number - 1,
+                        "width": 4,
+                        "height": 8,
                     }
+
+    split_groups = {}
+    for key, position in plot_positions.items():
+        match = re.fullmatch(r"(\d+)-(\d+)-?([ab])", key)
+        if match:
+            split_groups.setdefault(
+                (match.group(1), match.group(2)),
+                {},
+            )[match.group(3)] = (key, position)
+    for pair in split_groups.values():
+        if set(pair) == {"a", "b"}:
+            x = min(pair["a"][1]["x"], pair["b"][1]["x"])
+            y = min(pair["a"][1]["y"], pair["b"][1]["y"])
+            for index, suffix in enumerate(("a", "b")):
+                key, _ = pair[suffix]
+                plot_positions[key] = {
+                    "x": x,
+                    "y": y + index * 4,
+                    "width": 4,
+                    "height": 4,
+                }
 
     missing_positions = sorted(
         {plot["section"] for plot in plots if plot["section"]}
@@ -245,14 +268,14 @@ def convert(workbook_path, output_path):
             {
                 "x": position["x"],
                 "y": position["y"],
-                "right": position["x"] + 4,
-                "bottom": position["y"] + 8,
+                "right": position["x"] + position["width"],
+                "bottom": position["y"] + position["height"],
             },
         )
         bounds["x"] = min(bounds["x"], position["x"])
         bounds["y"] = min(bounds["y"], position["y"])
-        bounds["right"] = max(bounds["right"], position["x"] + 4)
-        bounds["bottom"] = max(bounds["bottom"], position["y"] + 8)
+        bounds["right"] = max(bounds["right"], position["x"] + position["width"])
+        bounds["bottom"] = max(bounds["bottom"], position["y"] + position["height"])
 
     for bounds in section_bounds.values():
         bounds["width"] = bounds.pop("right") - bounds["x"]

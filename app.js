@@ -3,6 +3,10 @@ const colors = {
   partial: "status-partial",
   vacant: "status-vacant",
   closed: "status-closed",
+  veteran: "status-veteran",
+  reserved: "status-reserved",
+  goldStar: "status-gold-star",
+  "gold-star": "status-gold-star",
 };
 
 const byId = (id) => document.getElementById(id);
@@ -63,6 +67,15 @@ function mapCategory(plot) {
   return "vacant";
 }
 
+function detailCategory(plot) {
+  const status = normalize(plot.status);
+  if (status.includes("reserved")) return "reserved";
+  const kind = affiliation(plot);
+  if (kind === "gold-star") return "gold-star";
+  if (kind === "veteran") return "veteran";
+  return mapCategory(plot);
+}
+
 function mapCategoryLabel(category) {
   return {
     occupied: "Occupied",
@@ -70,6 +83,16 @@ function mapCategoryLabel(category) {
     vacant: "Vacant",
     closed: "Closed",
   }[category];
+}
+
+function detailCategoryLabel(plot) {
+  const category = detailCategory(plot);
+  return {
+    occupied: "Fully occupied",
+    veteran: "Military veteran",
+    reserved: "Reserved",
+    "gold-star": "Gold Star Mother",
+  }[category] || mapCategoryLabel(category);
 }
 
 function makeLink(value, label) {
@@ -118,12 +141,12 @@ function createPlotLayout(section, group, data) {
   const positioned = group.map((plot, index) => ({
     plot,
     position: data.plotPositions[`${plot.section}-${plot.subSection.toLowerCase()}`]
-      || { x: index % 4 * 4, y: Math.floor(index / 4) * 8 },
+      || { x: index % 4 * 4, y: Math.floor(index / 4) * 8, width: 4, height: 8 },
   }));
   const minX = Math.min(...positioned.map(({ position }) => position.x));
   const minY = Math.min(...positioned.map(({ position }) => position.y));
-  const maxX = Math.max(...positioned.map(({ position }) => position.x + 4));
-  const maxY = Math.max(...positioned.map(({ position }) => position.y + 8));
+  const maxX = Math.max(...positioned.map(({ position }) => position.x + position.width));
+  const maxY = Math.max(...positioned.map(({ position }) => position.y + position.height));
   const svg = document.createElementNS(svgNs, "svg");
   svg.setAttribute("class", "section-plan");
   svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
@@ -132,23 +155,43 @@ function createPlotLayout(section, group, data) {
 
   for (const { plot, position } of positioned) {
     const tile = document.createElementNS(svgNs, "g");
-    tile.setAttribute("class", `plot-box ${colors[mapCategory(plot)]}`);
+    tile.setAttribute("class", `plot-box ${colors[detailCategory(plot)]}`);
     const rect = document.createElementNS(svgNs, "rect");
     rect.setAttribute("x", position.x);
     rect.setAttribute("y", position.y);
-    rect.setAttribute("width", "4");
-    rect.setAttribute("height", "8");
+    rect.setAttribute("width", position.width);
+    rect.setAttribute("height", position.height);
     rect.setAttribute("rx", ".35");
     const label = document.createElementNS(svgNs, "text");
-    label.setAttribute("x", String(position.x + 2));
-    label.setAttribute("y", String(position.y + 4.6));
+    label.setAttribute("x", String(position.x + position.width / 2));
+    label.setAttribute("y", String(position.y + position.height / 2 + .6));
     label.textContent = plot.subSection;
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = `${plotNumber(plot)} · ${plot.name || "Name not recorded"} · ${mapCategoryLabel(mapCategory(plot))}`;
+    title.textContent = `${plotNumber(plot)} · ${plot.name || "Name not recorded"} · ${detailCategoryLabel(plot)}`;
     tile.append(rect, label, title);
     svg.append(tile);
   }
   return svg;
+}
+
+function createDetailLegend() {
+  const legend = makeElement("div", undefined, "detail-legend");
+  const items = [
+    ["occupied", "Fully occupied"],
+    ["veteran", "Veteran"],
+    ["reserved", "Reserved"],
+    ["goldStar", "Gold Star Mother"],
+    ["vacant", "Vacant"],
+    ["closed", "Closed"],
+    ["partial", "Partially occupied"],
+  ];
+  for (const [category, label] of items) {
+    const item = makeElement("span");
+    item.append(makeElement("i", undefined, `detail-swatch ${colors[category]}`));
+    item.append(document.createTextNode(label));
+    legend.append(item);
+  }
+  return legend;
 }
 
 function renderSectionDetails(section, group, data) {
@@ -157,12 +200,13 @@ function renderSectionDetails(section, group, data) {
   card.append(makeElement("h3", `Section ${section}`));
   card.append(makeElement("p", sectionSummary(group), "muted"));
   card.append(createPlotLayout(section, group, data));
+  card.append(createDetailLegend());
 
   for (const plot of group) {
     const detail = makeElement("div", undefined, "plot-detail");
     const heading = makeElement("h4", `${plotNumber(plot)} · ${plot.name || "Name not recorded"}`);
     detail.append(heading);
-    detail.append(makeElement("p", mapCategoryLabel(mapCategory(plot))));
+    detail.append(makeElement("p", detailCategoryLabel(plot)));
     const dates = [plot.birthDate && `Born: ${plot.birthDate}`, plot.deathDate && `Died: ${plot.deathDate}`]
       .filter(Boolean).join(" · ");
     if (dates) detail.append(makeElement("p", dates));
