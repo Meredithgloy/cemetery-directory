@@ -24,7 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Convert source workbook
-        run: python3 scripts/convert_workbook.py source/Cemetary_Map_Updated_v4.xlsx
+        run: python3 scripts/convert_workbook.py 'source/Cemetary Map Updated_v4.xlsx'
       - name: Save converted directory data
         run: |
           if ! git diff --quiet -- data/plots.json; then

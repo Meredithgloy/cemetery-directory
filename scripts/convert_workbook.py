@@ -86,6 +86,11 @@ def normalize_section(value):
     return str(int(number)) if number.is_integer() else str(number)
 
 
+def normalize_status(value):
+    status = str(value or "").strip()
+    return "Occupied" if status.casefold() == "occuped" else status
+
+
 def convert(workbook_path, output_path):
     with zipfile.ZipFile(workbook_path) as book:
         sheets = worksheet_paths(book)
@@ -124,7 +129,9 @@ def convert(workbook_path, output_path):
                 "subSection": str(
                     cells.get(headers.get("Sub-Section", -1), "")
                 ).strip(),
-                "status": str(cells.get(headers.get("Status", -1), "")).strip(),
+                "status": normalize_status(
+                    cells.get(headers.get("Status", -1), "")
+                ),
                 "name": str(cells.get(headers.get("Name", -1), "")).strip(),
                 "birthDate": str(
                     cells.get(headers.get("Birth Date", -1), "")
