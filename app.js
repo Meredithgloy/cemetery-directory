@@ -27,6 +27,22 @@ function plotNumber(plot) {
   return `${plot.section}-${plot.subSection}`;
 }
 
+function nameSortParts(name) {
+  const parts = String(name || "").trim().split(/\s+/);
+  const last = parts[parts.length - 1].replace(/\.$/, "").toLowerCase();
+  const suffix = ["jr", "sr", "ii", "iii", "iv", "v"].includes(last) ? parts.pop() : "";
+  const surname = parts.pop() || "";
+  return [surname, parts.join(" "), suffix];
+}
+
+function compareNamesByLastName(a, b) {
+  const aParts = nameSortParts(a.name);
+  const bParts = nameSortParts(b.name);
+  return aParts[0].localeCompare(bParts[0], undefined, { sensitivity: "base" })
+    || aParts[1].localeCompare(bParts[1], undefined, { sensitivity: "base" })
+    || aParts[2].localeCompare(bParts[2], undefined, { sensitivity: "base" });
+}
+
 function affiliation(plot) {
   const text = normalize(`${plot.status} ${plot.notes}`);
   if (text.includes("gold star mother")) return "gold-star";
@@ -341,7 +357,7 @@ function visiblePlots() {
 function renderDirectory() {
   const rows = byId("directory-rows");
   const visible = visiblePlots().sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    compareNamesByLastName(a, b)
     || a.section.localeCompare(b.section, undefined, { numeric: true })
     || a.subSection.localeCompare(b.subSection, undefined, { numeric: true }),
   );
@@ -363,7 +379,7 @@ function renderDirectory() {
     if (marker) markerCell.append(marker);
     byId("directory-rows").append(row);
   }
-  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, alphabetically by name.`;
+  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, sorted by last name.`;
   byId("no-results").hidden = visible.length > 0;
 }
 
