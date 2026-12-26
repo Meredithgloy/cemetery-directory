@@ -151,7 +151,7 @@ function createPlotLayout(section, group, data) {
   svg.setAttribute("class", "section-plan");
   svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `To-scale plot layout for section ${section}`);
+  svg.setAttribute("aria-label", `Plot layout for section ${section}`);
 
   for (const { plot, position } of positioned) {
     const tile = document.createElementNS(svgNs, "g");
@@ -167,7 +167,7 @@ function createPlotLayout(section, group, data) {
     label.setAttribute("y", String(position.y + position.height / 2 + .6));
     label.textContent = plot.subSection;
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = `${plotNumber(plot)} · ${plot.name || "Name not recorded"} · ${detailCategoryLabel(plot)}`;
+    title.textContent = `${plotNumber(plot)}${plot.name ? ` · ${plot.name}` : ""} · ${detailCategoryLabel(plot)}`;
     tile.append(rect, label, title);
     svg.append(tile);
   }
@@ -204,7 +204,7 @@ function renderSectionDetails(section, group, data) {
 
   for (const plot of group) {
     const detail = makeElement("div", undefined, "plot-detail");
-    const heading = makeElement("h4", `${plotNumber(plot)} · ${plot.name || "Name not recorded"}`);
+    const heading = makeElement("h4", `${plotNumber(plot)}${plot.name ? ` · ${plot.name}` : ""}`);
     detail.append(heading);
     detail.append(makeElement("p", detailCategoryLabel(plot)));
     const dates = [plot.birthDate && `Born: ${plot.birthDate}`, plot.deathDate && `Died: ${plot.deathDate}`]
@@ -354,13 +354,13 @@ function renderDirectory() {
     addBadge(status, affiliation(plot));
     appendTableCell(row, plot.birthDate);
     appendTableCell(row, plot.deathDate);
-    appendTableCell(row, plot.notes, "notes-cell");
-    appendTableCell(row, plot.key);
-    const links = appendTableCell(row, "", "links-cell");
-    const tombstone = makeLink(plot.tombstone, "Tombstone");
-    const obituary = makeLink(plot.obituary, "Obituary");
-    if (tombstone) links.append(tombstone);
-    if (obituary) links.append(obituary);
+    appendTableCell(row, affiliation(plot) ? plot.notes : "", "affiliation-cell");
+    const obituaryCell = appendTableCell(row, "", "link-cell");
+    const obituary = makeLink(plot.obituary, "View obituary");
+    if (obituary) obituaryCell.append(obituary);
+    const markerCell = appendTableCell(row, "", "link-cell");
+    const marker = makeLink(plot.tombstone, "View marker");
+    if (marker) markerCell.append(marker);
     byId("directory-rows").append(row);
   }
   byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, alphabetically by name.`;

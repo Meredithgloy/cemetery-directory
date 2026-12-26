@@ -7,13 +7,13 @@
   --line: #d9e1da;
   --forest: #193f32;
   --forest-light: #e7efe9;
-  --occupied: #b63835;
-  --vacant: #31815b;
-  --closed: #69747d;
-  --partial: #df991d;
-  --veteran: #2868a6;
-  --reserved: #7650a0;
-  --gold-star: #c29328;
+  --occupied: #d98c8c;
+  --vacant: #85b99a;
+  --closed: #aab3b6;
+  --partial: #e5c86f;
+  --veteran: #88aed0;
+  --reserved: #ad92c5;
+  --gold-star: #d6a85d;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -145,13 +145,13 @@ input:focus, select:focus, button:focus-visible, a:focus-visible, .section-tile:
 .section-tile { cursor: pointer; }
 .section-tile rect { stroke: #fff; stroke-width: .7; transition: filter .12s, stroke-width .12s; }
 .section-tile:hover rect, .section-tile:focus rect, .section-tile.is-selected rect { filter: brightness(.92); stroke: #24352d; stroke-width: 1; }
-.section-tile text { fill: #fff; stroke: #22342a; stroke-width: .32px; paint-order: stroke; stroke-linejoin: round; font: 2.5px Arial, sans-serif; font-weight: 700; pointer-events: none; text-anchor: middle; }
+.section-tile text { fill: #24352d; stroke: #fff; stroke-width: .5px; paint-order: stroke; stroke-linejoin: round; font: 2.5px Arial, sans-serif; font-weight: 700; pointer-events: none; text-anchor: middle; }
 .section-tile.status-occupied rect { fill: var(--occupied); }
 .section-tile.status-partial rect { fill: var(--partial); }
 .section-tile.status-vacant rect { fill: var(--vacant); }
 .section-tile.status-closed rect { fill: var(--closed); }
 .plot-box rect { stroke: #fff; stroke-width: .18px; }
-.plot-box text { fill: #fff; stroke: #22342a; stroke-width: .16px; paint-order: stroke; font: .9px Arial, sans-serif; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.plot-box text { fill: #24352d; stroke: #fff; stroke-width: .25px; paint-order: stroke; font: .9px Arial, sans-serif; font-weight: 700; text-anchor: middle; pointer-events: none; }
 .plot-box.status-occupied rect { fill: var(--occupied); }
 .plot-box.status-partial rect { fill: var(--partial); }
 .plot-box.status-vacant rect { fill: var(--vacant); }
@@ -219,8 +219,8 @@ th, td { padding: 11px 12px; border-bottom: 1px solid #e7ece7; vertical-align: t
 th { color: #4a5f51; font-size: .7rem; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
 td { min-width: 80px; }
 td.name-cell { min-width: 185px; color: #243e31; font-weight: 650; }
-td.notes-cell { min-width: 180px; white-space: pre-wrap; }
-td.links-cell { min-width: 130px; }
+td.affiliation-cell { min-width: 180px; white-space: pre-wrap; }
+td.link-cell { min-width: 105px; }
 td a { display: block; margin: 2px 0; color: #285d47; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 tbody tr:nth-child(even) { background: #fbfcfa; }
 tbody tr:hover { background: #f0f5ef; }
