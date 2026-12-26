@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the workbook's plot directory and map section positions to JSON."""
+"""Convert the workbook's plot directory and scaled map geometry to JSON."""
 
 import json
 import re
@@ -146,6 +146,7 @@ def convert(workbook_path, output_path):
 
         scale_rows = sheet_rows(book, sheets[0][1], strings)
         section_positions = {}
+        alleyways = {}
         for row_number, cells in scale_rows:
             if row_number <= 3:
                 continue
@@ -156,6 +157,52 @@ def convert(workbook_path, output_path):
                         section,
                         {"x": column - 2, "y": row_number - 1},
                     )
+                    continue
+                alley = re.search(
+                    r"(\d+)\s*ft\s+(?:(Center)\s+)?Alley",
+                    str(value),
+                    re.IGNORECASE,
+                )
+                if not alley:
+                    continue
+                width = int(alley.group(1))
+                if alley.group(2):
+                    alleyways["center"] = {
+                        "x": column - 2,
+                        "y": 0,
+                        "width": width,
+                        "height": 217,
+                        "label": f"{width} ft Center Alley",
+                        "vertical": True,
+                    }
+                else:
+                    side = "left" if column < 80 else "right"
+                    y = row_number - 1
+                    alleyways[f"{side}-{y}"] = {
+                        "x": 0 if side == "left" else 89,
+                        "y": y,
+                        "width": 80,
+                        "height": width,
+                        "label": f"{width} ft Alley",
+                        "vertical": False,
+                    }
+
+        grave_rows = sheet_rows(book, sheets[1][1], strings)
+        plot_positions = {}
+        plot_label = re.compile(
+            r"^\s*(\d+)-(\d+(?:-?[a-z])?)\b",
+            re.IGNORECASE,
+        )
+        for row_number, cells in grave_rows:
+            for column, value in cells.items():
+                match = plot_label.match(str(value))
+                if match:
+                    section = normalize_section(match.group(1))
+                    subsection = match.group(2).lower()
+                    plot_positions[f"{section}-{subsection}"] = {
+                        "x": column - 2,
+                        "y": row_number - 1,
+                    }
 
     missing_positions = sorted(
         {plot["section"] for plot in plots if plot["section"]}
@@ -167,10 +214,50 @@ def convert(workbook_path, output_path):
             "Missing map positions for sections: " + ", ".join(missing_positions)
         )
 
+    missing_plot_positions = sorted(
+        {
+            f"{plot['section']}-{plot['subSection'].lower()}"
+            for plot in plots
+            if plot["section"] and plot["subSection"]
+        }
+        - plot_positions.keys(),
+        key=lambda key: (int(key.split("-", 1)[0]), key),
+    )
+    if missing_plot_positions:
+        raise ValueError(
+            "Missing grave map positions for plots: "
+            + ", ".join(missing_plot_positions)
+        )
+
+    section_bounds = {}
+    for plot in plots:
+        key = f"{plot['section']}-{plot['subSection'].lower()}"
+        position = plot_positions[key]
+        bounds = section_bounds.setdefault(
+            plot["section"],
+            {
+                "x": position["x"],
+                "y": position["y"],
+                "right": position["x"] + 4,
+                "bottom": position["y"] + 8,
+            },
+        )
+        bounds["x"] = min(bounds["x"], position["x"])
+        bounds["y"] = min(bounds["y"], position["y"])
+        bounds["right"] = max(bounds["right"], position["x"] + 4)
+        bounds["bottom"] = max(bounds["bottom"], position["y"] + 8)
+
+    for bounds in section_bounds.values():
+        bounds["width"] = bounds.pop("right") - bounds["x"]
+        bounds["height"] = bounds.pop("bottom") - bounds["y"]
+
     output = {
         "title": "Cemetery Directory",
         "map": {"width": 169, "height": 217},
         "sectionPositions": section_positions,
+        "sectionBounds": section_bounds,
+        "plotPositions": plot_positions,
+        "alleyways": list(alleyways.values()),
         "plots": plots,
     }
     output_path = Path(output_path)

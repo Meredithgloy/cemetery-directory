@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -23,6 +23,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Convert source workbook
+        run: python3 scripts/convert_workbook.py source/Cemetary_Map_Updated_v4.xlsx
+      - name: Save converted directory data
+        run: |
+          if ! git diff --quiet -- data/plots.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/plots.json
+            git commit -m "Update cemetery directory data"
+            git push
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

@@ -28,9 +28,9 @@
       <section class="panel" id="map-panel" role="tabpanel" aria-labelledby="map-tab">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">169 ft × 217 ft · To scale</p>
+            <p class="eyebrow">To scale · one map cell = one foot</p>
             <h2>Explore the cemetery</h2>
-            <p class="muted">Hover over a section for its plot details. Select a section to keep its details open.</p>
+            <p class="muted">Hover over a section to see its to-scale plot layout and burial details.</p>
           </div>
           <label class="map-search">
             <span>Find a person or plot</span>
@@ -46,16 +46,14 @@
             <div class="legend" aria-label="Map legend">
               <span><i class="swatch occupied"></i>Occupied</span>
               <span><i class="swatch partial"></i>Partially occupied</span>
-              <span><i class="swatch vacant"></i>Vacant / open</span>
-              <span><i class="swatch closed"></i>Closed / road</span>
-              <span><i class="swatch military"></i>Military veteran</span>
-              <span><i class="swatch gold-star"></i>Gold Star Mother</span>
+              <span><i class="swatch vacant"></i>Vacant</span>
+              <span><i class="swatch closed"></i>Closed</span>
             </div>
             <div id="section-details" class="details-card" aria-live="polite">
               <h3>Select a section</h3>
-              <p class="muted">Plot names, dates, statuses, and notes will appear here.</p>
+              <p class="muted">Plot layout and burial details will appear here.</p>
             </div>
-            <p class="map-note">Map layout follows the workbook’s Scale Map. Plot details are from its Plot Directory.</p>
+            <p class="map-note">Section locations come from the Scale Map; individual 4 × 8 ft plots follow the Grave Detail sheet.</p>
           </aside>
         </div>
       </section>
@@ -93,9 +91,9 @@
           <table>
             <thead>
               <tr>
+                <th scope="col">Name</th>
                 <th scope="col">Section / plot</th>
                 <th scope="col">Status / affiliation</th>
-                <th scope="col">Name</th>
                 <th scope="col">Birth</th>
                 <th scope="col">Death</th>
                 <th scope="col">Notes</th>

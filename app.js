@@ -3,13 +3,12 @@ const colors = {
   partial: "status-partial",
   vacant: "status-vacant",
   closed: "status-closed",
-  military: "status-military",
-  goldStar: "status-gold-star",
 };
 
 const byId = (id) => document.getElementById(id);
 const svgNs = "http://www.w3.org/2000/svg";
 let plots = [];
+let peoplePlots = [];
 let sectionGroups = new Map();
 let selectedSection = null;
 let typeFilter = "";
@@ -50,6 +49,29 @@ function statusText(plot) {
   return plot.status || "Status not recorded";
 }
 
+function mapCategory(plot) {
+  const status = normalize(plot.status);
+  if (status.includes("closed")) return "closed";
+  if (status.includes("partial")) return "partial";
+  if (status.includes("vacant") || status === "open") return "vacant";
+  if (
+    status.includes("occupied")
+    || status.includes("reserved")
+    || status.includes("military")
+    || plot.name
+  ) return "occupied";
+  return "vacant";
+}
+
+function mapCategoryLabel(category) {
+  return {
+    occupied: "Occupied",
+    partial: "Partially occupied",
+    vacant: "Vacant",
+    closed: "Closed",
+  }[category];
+}
+
 function makeLink(value, label) {
   const text = String(value || "").trim();
   if (!text) return null;
@@ -70,25 +92,19 @@ function makeLink(value, label) {
 }
 
 function sectionStatus(group) {
-  const types = group.map((plot) => normalize(plot.status));
-  if (group.some((plot) => affiliation(plot) === "gold-star")) return colors.goldStar;
-  if (group.some((plot) => affiliation(plot) === "veteran")) return colors.military;
-  if (types.length && types.every((status) => status.includes("closed"))) return colors.closed;
-  const occupied = types.some((status) => status.includes("occupied") || status.includes("reserved"));
-  const vacant = types.some((status) => status.includes("vacant") || status.includes("open"));
-  if (occupied && vacant) return colors.partial;
-  if (occupied) return colors.occupied;
-  if (types.every((status) => status.includes("vacant") || status.includes("open"))) return colors.vacant;
-  return colors.closed;
+  const categories = new Set(group.map(mapCategory));
+  if (categories.size > 1) return colors.partial;
+  const category = categories.values().next().value || "vacant";
+  return colors[category] || colors.vacant;
 }
 
 function sectionSummary(group) {
-  const occupied = group.filter((plot) => normalize(plot.status).includes("occupied")).length;
-  const vacant = group.filter((plot) => normalize(plot.status).includes("vacant")).length;
-  const reserved = group.filter((plot) => normalize(plot.status).includes("reserved")).length;
-  const military = group.filter((plot) => affiliation(plot) === "veteran").length;
-  const goldStar = group.filter((plot) => affiliation(plot) === "gold-star").length;
-  return `${group.length} plots · ${occupied} occupied · ${vacant} vacant · ${reserved} reserved · ${military} veterans · ${goldStar} Gold Star Mothers`;
+  const counts = { occupied: 0, partial: 0, vacant: 0, closed: 0 };
+  for (const plot of group) counts[mapCategory(plot)] += 1;
+  return Object.entries(counts)
+    .filter(([, count]) => count)
+    .map(([category, count]) => `${count} ${mapCategoryLabel(category).toLowerCase()}`)
+    .join(" · ");
 }
 
 function makeElement(tag, text, className) {
@@ -98,84 +114,120 @@ function makeElement(tag, text, className) {
   return element;
 }
 
-function renderSectionDetails(section, group) {
+function createPlotLayout(section, group, data) {
+  const positioned = group.map((plot, index) => ({
+    plot,
+    position: data.plotPositions[`${plot.section}-${plot.subSection.toLowerCase()}`]
+      || { x: index % 4 * 4, y: Math.floor(index / 4) * 8 },
+  }));
+  const minX = Math.min(...positioned.map(({ position }) => position.x));
+  const minY = Math.min(...positioned.map(({ position }) => position.y));
+  const maxX = Math.max(...positioned.map(({ position }) => position.x + 4));
+  const maxY = Math.max(...positioned.map(({ position }) => position.y + 8));
+  const svg = document.createElementNS(svgNs, "svg");
+  svg.setAttribute("class", "section-plan");
+  svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `To-scale plot layout for section ${section}`);
+
+  for (const { plot, position } of positioned) {
+    const tile = document.createElementNS(svgNs, "g");
+    tile.setAttribute("class", `plot-box ${colors[mapCategory(plot)]}`);
+    const rect = document.createElementNS(svgNs, "rect");
+    rect.setAttribute("x", position.x);
+    rect.setAttribute("y", position.y);
+    rect.setAttribute("width", "4");
+    rect.setAttribute("height", "8");
+    rect.setAttribute("rx", ".35");
+    const label = document.createElementNS(svgNs, "text");
+    label.setAttribute("x", String(position.x + 2));
+    label.setAttribute("y", String(position.y + 4.6));
+    label.textContent = plot.subSection;
+    const title = document.createElementNS(svgNs, "title");
+    title.textContent = `${plotNumber(plot)} · ${plot.name || "Name not recorded"} · ${mapCategoryLabel(mapCategory(plot))}`;
+    tile.append(rect, label, title);
+    svg.append(tile);
+  }
+  return svg;
+}
+
+function renderSectionDetails(section, group, data) {
   const card = byId("section-details");
   card.replaceChildren();
   card.append(makeElement("h3", `Section ${section}`));
   card.append(makeElement("p", sectionSummary(group), "muted"));
+  card.append(createPlotLayout(section, group, data));
 
   for (const plot of group) {
     const detail = makeElement("div", undefined, "plot-detail");
     const heading = makeElement("h4", `${plotNumber(plot)} · ${plot.name || "Name not recorded"}`);
     detail.append(heading);
-    const status = makeElement("p", statusText(plot));
-    addBadge(status, affiliation(plot));
-    detail.append(status);
+    detail.append(makeElement("p", mapCategoryLabel(mapCategory(plot))));
     const dates = [plot.birthDate && `Born: ${plot.birthDate}`, plot.deathDate && `Died: ${plot.deathDate}`]
       .filter(Boolean).join(" · ");
     if (dates) detail.append(makeElement("p", dates));
-    if (plot.notes) detail.append(makeElement("p", `Notes: ${plot.notes}`));
-    const links = makeElement("p");
-    for (const [value, label] of [[plot.tombstone, "Tombstone"], [plot.obituary, "Obituary"]]) {
-      const link = makeLink(value, label);
-      if (link) {
-        if (links.childNodes.length) links.append(" · ");
-        links.append(link);
-      }
-    }
-    if (links.childNodes.length) detail.append(links);
     card.append(detail);
   }
 }
 
 function createSectionMap(data) {
   const svg = byId("cemetery-map");
+  const mapHeight = Math.max(
+    data.map.height,
+    ...Object.values(data.sectionBounds).map((bounds) => bounds.y + bounds.height),
+  );
+  svg.setAttribute("viewBox", `0 0 ${data.map.width} ${mapHeight}`);
   const ground = document.createElementNS(svgNs, "rect");
   ground.setAttribute("class", "map-ground");
-  ground.setAttribute("x", "1");
-  ground.setAttribute("y", "1");
-  ground.setAttribute("width", "167");
-  ground.setAttribute("height", "215");
-  ground.setAttribute("rx", "2");
+  ground.setAttribute("x", "0");
+  ground.setAttribute("y", "0");
+  ground.setAttribute("width", String(data.map.width));
+  ground.setAttribute("height", String(mapHeight));
+  ground.setAttribute("rx", "1");
   svg.append(ground);
 
-  const centerPath = document.createElementNS(svgNs, "rect");
-  centerPath.setAttribute("class", "map-path");
-  centerPath.setAttribute("x", "79");
-  centerPath.setAttribute("y", "2");
-  centerPath.setAttribute("width", "9");
-  centerPath.setAttribute("height", "213");
-  svg.append(centerPath);
-  const pathLabel = document.createElementNS(svgNs, "text");
-  pathLabel.setAttribute("class", "map-path-label");
-  pathLabel.setAttribute("x", "83.5");
-  pathLabel.setAttribute("y", "108");
-  pathLabel.setAttribute("transform", "rotate(-90 83.5 108)");
-  pathLabel.setAttribute("text-anchor", "middle");
-  pathLabel.textContent = "9 ft CENTER ALLEY";
-  svg.append(pathLabel);
+  for (const alley of data.alleyways) {
+    const path = document.createElementNS(svgNs, "rect");
+    path.setAttribute("class", "map-path");
+    path.setAttribute("x", alley.x);
+    path.setAttribute("y", alley.y);
+    path.setAttribute("width", alley.vertical ? alley.width : alley.width);
+    path.setAttribute("height", alley.vertical ? mapHeight : alley.height);
+    svg.append(path);
+    if (alley.vertical) {
+      const label = document.createElementNS(svgNs, "text");
+      label.setAttribute("class", "map-path-label");
+      label.setAttribute("x", String(alley.x + alley.width / 2));
+      label.setAttribute("y", String(mapHeight / 2));
+      label.setAttribute("transform", `rotate(-90 ${alley.x + alley.width / 2} ${mapHeight / 2})`);
+      label.setAttribute("text-anchor", "middle");
+      label.textContent = alley.label.toUpperCase();
+      svg.append(label);
+    }
+  }
 
   for (const [section, position] of Object.entries(data.sectionPositions)) {
     const group = sectionGroups.get(section) || [];
+    const bounds = data.sectionBounds[section];
     const tile = document.createElementNS(svgNs, "g");
     tile.setAttribute("class", `section-tile ${sectionStatus(group)}`);
     tile.setAttribute("data-section", section);
     tile.setAttribute("tabindex", "0");
     tile.setAttribute("role", "button");
-    tile.setAttribute("aria-label", `Section ${section}: ${sectionSummary(group)}`);
+    tile.setAttribute("aria-label", `Section ${section}: ${sectionStatusLabel(group)}`);
     const rect = document.createElementNS(svgNs, "rect");
-    rect.setAttribute("x", Math.max(1, Math.min(157, Number(position.x) - 4.5)));
-    rect.setAttribute("y", Math.max(2, Math.min(207, Number(position.y) - 3)));
-    rect.setAttribute("width", "11");
-    rect.setAttribute("height", "7");
-    rect.setAttribute("rx", "1");
+    rect.setAttribute("x", bounds.x);
+    rect.setAttribute("y", bounds.y);
+    rect.setAttribute("width", bounds.width);
+    rect.setAttribute("height", bounds.height);
+    rect.setAttribute("rx", ".5");
     const label = document.createElementNS(svgNs, "text");
-    label.setAttribute("x", String(Math.max(1, Math.min(157, Number(position.x) - 4.5)) + 5.5));
-    label.setAttribute("y", String(Math.max(2, Math.min(207, Number(position.y) - 3)) + 4.6));
+    label.setAttribute("x", String(bounds.x + bounds.width / 2));
+    label.setAttribute("y", String(bounds.y + bounds.height / 2 + 1));
     label.textContent = section;
     tile.append(rect, label);
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = `Section ${section} — ${sectionSummary(group)}. Select to view details.`;
+    title.textContent = `Section ${section} — ${sectionStatusLabel(group)}. Hover to see plot layout.`;
     tile.append(title);
 
     const activate = () => {
@@ -185,10 +237,10 @@ function createSectionMap(data) {
       }
       selectedSection = section;
       tile.classList.add("is-selected");
-      renderSectionDetails(section, group);
+      renderSectionDetails(section, group, data);
     };
-    tile.addEventListener("mouseenter", () => renderSectionDetails(section, group));
-    tile.addEventListener("focus", () => renderSectionDetails(section, group));
+    tile.addEventListener("mouseenter", () => renderSectionDetails(section, group, data));
+    tile.addEventListener("focus", () => renderSectionDetails(section, group, data));
     tile.addEventListener("click", activate);
     tile.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -205,15 +257,20 @@ function createSectionMap(data) {
     for (const tile of svg.querySelectorAll(".section-tile")) {
       const group = sectionGroups.get(tile.dataset.section) || [];
       const matches = !query || tile.dataset.section.includes(query)
-        || group.some((plot) => `${plotNumber(plot)} ${plot.name} ${plot.status} ${plot.notes}`.toLowerCase().includes(query));
+        || group.some((plot) => `${plotNumber(plot)} ${plot.name}`.toLowerCase().includes(query));
       tile.style.opacity = matches ? "1" : ".18";
       if (matches && query && !firstMatch) firstMatch = tile;
     }
     if (firstMatch && query) {
       const section = firstMatch.dataset.section;
-      renderSectionDetails(section, sectionGroups.get(section) || []);
+      renderSectionDetails(section, sectionGroups.get(section) || [], data);
     }
   });
+}
+
+function sectionStatusLabel(group) {
+  const category = sectionStatus(group).replace("status-", "");
+  return mapCategoryLabel(category);
 }
 
 function appendTableCell(row, text, className) {
@@ -225,7 +282,7 @@ function appendTableCell(row, text, className) {
 }
 
 function visiblePlots() {
-  return plots.filter((plot) => {
+  return peoplePlots.filter((plot) => {
     const kind = affiliation(plot);
     if (typeFilter && kind !== typeFilter) return false;
     if (statusFilter && plot.status !== statusFilter) return false;
@@ -239,14 +296,18 @@ function visiblePlots() {
 
 function renderDirectory() {
   const rows = byId("directory-rows");
-  const visible = visiblePlots();
+  const visible = visiblePlots().sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    || a.section.localeCompare(b.section, undefined, { numeric: true })
+    || a.subSection.localeCompare(b.subSection, undefined, { numeric: true }),
+  );
   rows.replaceChildren();
   for (const plot of visible) {
     const row = document.createElement("tr");
+    appendTableCell(row, plot.name, "name-cell");
     appendTableCell(row, plotNumber(plot));
     const status = appendTableCell(row, statusText(plot));
     addBadge(status, affiliation(plot));
-    appendTableCell(row, plot.name, "name-cell");
     appendTableCell(row, plot.birthDate);
     appendTableCell(row, plot.deathDate);
     appendTableCell(row, plot.notes, "notes-cell");
@@ -258,12 +319,12 @@ function renderDirectory() {
     if (obituary) links.append(obituary);
     byId("directory-rows").append(row);
   }
-  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${plots.length.toLocaleString()} plot records.`;
+  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, alphabetically by name.`;
   byId("no-results").hidden = visible.length > 0;
 }
 
 function setupFilters() {
-  const statuses = [...new Set(plots.map((plot) => plot.status).filter(Boolean))]
+  const statuses = [...new Set(peoplePlots.map((plot) => plot.status).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b));
   for (const status of statuses) {
     const option = document.createElement("option");
@@ -305,6 +366,11 @@ async function start() {
     if (!response.ok) throw new Error(`Unable to load directory data (${response.status}).`);
     const data = await response.json();
     plots = data.plots;
+    peoplePlots = plots.filter((plot) => {
+      const status = normalize(plot.status);
+      return Boolean(plot.name)
+        && (status.includes("occupied") || status.includes("military affiliation") || status === "occuped");
+    });
     for (const plot of plots) {
       if (!sectionGroups.has(plot.section)) sectionGroups.set(plot.section, []);
       sectionGroups.get(plot.section).push(plot);

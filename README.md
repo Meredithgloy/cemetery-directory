@@ -1,8 +1,8 @@
 # Cemetery Directory
 
-A public, two-tab cemetery site with a cemetery map and searchable plot directory.
-The map uses the section positions from the workbook's **Scale Map** sheet; the
-directory uses the **Plot Directory** sheet.
+A public, two-tab cemetery site with a to-scale cemetery map and searchable plot
+directory. Map geometry comes from the workbook's **Scale Map** and **Grave
+Detail** sheets; people records come from **Plot Directory**.
 
 ## Run locally
 
@@ -14,17 +14,19 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`. The data is stored in `data/plots.json`.
 
-## Update from the workbook
+## Automatic workbook updates
 
-Run the standard-library converter with the updated workbook:
+The source workbook is `source/Cemetary_Map_Updated_v4.xlsx`. To update the
+public directory, replace that file with the revised workbook and push the
+change to `main`. GitHub Actions converts its first, second, and third sheets,
+updates `data/plots.json`, and deploys the refreshed site. The repository is
+public, so the source workbook is public too.
+
+To regenerate the JSON locally:
 
 ```sh
-python3 scripts/convert_workbook.py Cemetary_Map_Updated_v4.xlsx
+python3 scripts/convert_workbook.py source/Cemetary_Map_Updated_v4.xlsx
 ```
-
-It reads the third worksheet for plot records and the first worksheet for map
-section positions, then replaces `data/plots.json`. Review the generated data
-before publishing updates.
 
 ## Publish
 
@@ -32,6 +34,8 @@ GitHub Actions deploys the static site to GitHub Pages when changes are pushed
 to `main`. In the repository, set **Settings → Pages → Build and deployment →
 Source** to **GitHub Actions**. The resulting site is public.
 
-The site displays the spreadsheet's directory fields, including notes and
-reserved plots. Confirm that all published information is intended for public
-release before updating the site.
+The source workbook is public in this repository. The map groups reserved and
+military-affiliation plots into the standard occupied category; the directory
+lists named occupied plots only. Review the workbook before replacing it,
+because its notes and reserved records are publicly accessible in the source
+file.
