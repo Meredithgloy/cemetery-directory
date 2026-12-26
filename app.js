@@ -300,7 +300,7 @@ function createSectionMap(data) {
     label.textContent = section;
     tile.append(rect, label);
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = `Section ${section} — ${sectionStatusLabel(group)}. Hover to see plot layout.`;
+    title.textContent = `Section ${section} — ${sectionStatusLabel(group)}. Select to see plot layout.`;
     tile.append(title);
 
     const activate = () => {
@@ -312,8 +312,6 @@ function createSectionMap(data) {
       tile.classList.add("is-selected");
       renderSectionDetails(section, group, data);
     };
-    tile.addEventListener("mouseenter", () => renderSectionDetails(section, group, data));
-    tile.addEventListener("focus", () => renderSectionDetails(section, group, data));
     tile.addEventListener("click", activate);
     tile.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -326,17 +324,11 @@ function createSectionMap(data) {
 
   byId("map-search").addEventListener("input", (event) => {
     const query = normalize(event.target.value);
-    let firstMatch = null;
     for (const tile of svg.querySelectorAll(".section-tile")) {
       const group = sectionGroups.get(tile.dataset.section) || [];
       const matches = !query || tile.dataset.section.includes(query)
         || group.some((plot) => `${plotNumber(plot)} ${plot.name}`.toLowerCase().includes(query));
       tile.style.opacity = matches ? "1" : ".18";
-      if (matches && query && !firstMatch) firstMatch = tile;
-    }
-    if (firstMatch && query) {
-      const section = firstMatch.dataset.section;
-      renderSectionDetails(section, sectionGroups.get(section) || [], data);
     }
   });
 }

@@ -167,7 +167,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible, .section-tile:
 .map-path-label { fill: #5d675e; font: 2px Arial, sans-serif; letter-spacing: .1px; }
 .section-tile { cursor: pointer; }
 .section-tile rect { stroke: #fff; stroke-width: .7; transition: filter .12s, stroke-width .12s; }
-.section-tile:hover rect, .section-tile:focus rect, .section-tile.is-selected rect { filter: brightness(.92); stroke: #24352d; stroke-width: 1; }
+.section-tile.is-selected rect { filter: brightness(.92); stroke: #24352d; stroke-width: 1; }
 .section-tile text { fill: #24352d; stroke: #fff; stroke-width: .5px; paint-order: stroke; stroke-linejoin: round; font: 2.5px Arial, sans-serif; font-weight: 700; pointer-events: none; text-anchor: middle; }
 .section-tile.status-occupied rect { fill: var(--occupied); }
 .section-tile.status-partial rect { fill: var(--partial); }
