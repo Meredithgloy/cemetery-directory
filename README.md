@@ -16,11 +16,12 @@ Then open `http://localhost:8000`. The data is stored in `data/plots.json`.
 
 ## Automatic workbook updates
 
-The source workbook is `source/Cemetary Map Updated_v4.xlsx`. To update the
-public directory, replace that file with the revised workbook and push the
-change to `main`. GitHub Actions converts its first, second, and third sheets,
-updates `data/plots.json`, and deploys the refreshed site. The repository is
-public, so the source workbook is public too.
+The source workbook is the most recently updated `.xlsx` file in `source/`.
+To update the public directory, add or replace the workbook there and push the
+change to `main`. GitHub Actions selects the workbook with the newest source
+commit, converts its first, second, and third sheets, updates `data/plots.json`,
+and deploys the refreshed site. The repository is public, so the source workbook
+is public too.
 
 To regenerate the JSON locally:
 

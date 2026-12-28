@@ -234,6 +234,32 @@ def convert(workbook_path, output_path):
                     "height": 4,
                 }
 
+    directory_split_groups = {}
+    for plot in plots:
+        match = re.fullmatch(r"(\d+)-?([ab])", plot["subSection"].lower())
+        if match and plot["section"]:
+            key = f"{plot['section']}-{plot['subSection'].lower()}"
+            directory_split_groups.setdefault(
+                (plot["section"], match.group(1)),
+                {},
+            )[match.group(2)] = key
+    for (section, base_plot), pair in directory_split_groups.items():
+        if set(pair) != {"a", "b"}:
+            continue
+        shared_position = plot_positions.get(f"{section}-{base_plot}")
+        if not shared_position:
+            continue
+        for index, suffix in enumerate(("a", "b")):
+            plot_positions.setdefault(
+                pair[suffix],
+                {
+                    "x": shared_position["x"],
+                    "y": shared_position["y"] + index * shared_position["height"] / 2,
+                    "width": shared_position["width"],
+                    "height": shared_position["height"] / 2,
+                },
+            )
+
     missing_positions = sorted(
         {plot["section"] for plot in plots if plot["section"]}
         - section_positions.keys(),

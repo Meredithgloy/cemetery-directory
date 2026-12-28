@@ -23,8 +23,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Convert source workbook
-        run: python3 scripts/convert_workbook.py 'source/Cemetary Map Updated_v4.xlsx'
+        run: |
+          workbook=""
+          newest_commit=0
+          for candidate in source/*.xlsx; do
+            [ -f "$candidate" ] || continue
+            commit_time=$(git log -1 --format=%ct -- "$candidate")
+            if [ "$commit_time" -gt "$newest_commit" ]; then
+              workbook="$candidate"
+              newest_commit="$commit_time"
+            fi
+          done
+          if [ -z "$workbook" ]; then
+            echo "No Excel workbook found in source/." >&2
+            exit 1
+          fi
+          echo "Using source workbook: $workbook"
+          python3 scripts/convert_workbook.py "$workbook"
       - name: Save converted directory data
         run: |
           if ! git diff --quiet -- data/plots.json; then
