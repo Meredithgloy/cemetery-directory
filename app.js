@@ -149,6 +149,12 @@ function detailCategoryLabel(plot) {
   }[category] || mapCategoryLabel(category);
 }
 
+function markerLinks(value) {
+  return String(value || "").split(/\r\n|\r|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 function makeLink(value, label) {
   const text = String(value || "").trim();
   if (!text) return null;
@@ -268,23 +274,27 @@ function renderSectionDetails(section, group, data) {
       .filter(Boolean).join(" · ");
     if (dates) info.append(makeElement("p", dates));
     detail.append(info);
-    const photo = String(plot.tombstone || "").trim();
-    if (photo && normalize(photo) !== "n/a" && !isReserved(plot)) {
-      const link = makeLink(photo, "View marker");
-      if (link.tagName === "A") {
-        link.className = "plot-photo";
-        const image = document.createElement("img");
-        image.src = link.href;
-        image.alt = `Marker for ${name || `plot ${plotNumber(plot)}`}`;
-        image.loading = "lazy";
-        image.addEventListener("error", () => {
-          link.textContent = "Marker photo unavailable";
-        });
-        link.replaceChildren(image);
-        detail.append(link);
-      } else {
-        detail.append(makeElement("span", "Marker photo unavailable", "plot-photo-error"));
+    const photos = markerLinks(plot.tombstone).filter((photo) => normalize(photo) !== "n/a");
+    if (photos.length && !isReserved(plot)) {
+      const gallery = makeElement("div", undefined, "plot-photos");
+      for (const [index, photo] of photos.entries()) {
+        const link = makeLink(photo, "View marker");
+        if (link.tagName === "A") {
+          link.className = "plot-photo";
+          const image = document.createElement("img");
+          image.src = link.href;
+          image.alt = `Marker${photos.length > 1 ? ` photo ${index + 1}` : ""} for ${name || `plot ${plotNumber(plot)}`}`;
+          image.loading = "lazy";
+          image.addEventListener("error", () => {
+            link.textContent = "Marker photo unavailable";
+          });
+          link.replaceChildren(image);
+          gallery.append(link);
+        } else {
+          gallery.append(makeElement("span", "Marker photo unavailable", "plot-photo-error"));
+        }
       }
+      detail.append(gallery);
     }
     card.append(detail);
   }
@@ -429,8 +439,10 @@ function renderDirectory() {
     const obituary = makeLink(plot.obituary, "View obituary");
     if (obituary) obituaryCell.append(obituary);
     const markerCell = appendTableCell(row, "", "link-cell");
-    const marker = makeLink(plot.tombstone, "View marker");
-    if (marker) markerCell.append(marker);
+    const markers = markerLinks(plot.tombstone);
+    for (const [index, marker] of markers.entries()) {
+      markerCell.append(makeLink(marker, `View marker${markers.length > 1 ? ` ${index + 1}` : ""}`));
+    }
     byId("directory-rows").append(row);
   }
   byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, sorted primarily by last name.`;

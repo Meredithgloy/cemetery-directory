@@ -47,3 +47,7 @@ gold. Split grave records are shown as two half-height plots within the shared
 grave space. When a plot has a marker image link in the workbook, the section
 details show a thumbnail that opens the full image. Reserved plots do not show
 marker images in the map.
+
+For multiple marker photos, enter one photo path or URL per line in the
+**Tombstone Photo / Link** cell. In Excel, use Alt+Enter to start a new line
+within the cell. Existing single-photo cells continue to work.
