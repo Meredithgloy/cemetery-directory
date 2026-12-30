@@ -28,3 +28,32 @@ test("other records retain last-name-first display", () => {
   assert.equal(app.displayDirectoryName({ section: "1", subSection: "2", name: "Haller Sisters" }), "Sisters, Haller");
   assert.equal(app.displayDirectoryName({ section: "36", subSection: "7", name: "Jane Smith" }), "Smith, Jane");
 });
+
+test("the directory renders the three sisters rows in their sorted positions", () => {
+  function element() {
+    return {
+      children: [],
+      append(child) { this.children.push(child); },
+      replaceChildren() { this.children = []; },
+    };
+  }
+  const elements = {
+    "directory-rows": element(),
+    "record-count": element(),
+    "no-results": element(),
+  };
+  app.document = {
+    getElementById(id) { return elements[id]; },
+    createElement() { return element(); },
+  };
+  app.records = plots.filter((plot) =>
+    (plot.section === "26" && plot.subSection === "1")
+    || (plot.section === "36" && ["7", "8"].includes(plot.subSection)),
+  );
+  app.records.push({ section: "1", subSection: "1", name: "Jane Smith", status: "Occupied", notes: "" });
+  vm.runInContext("peoplePlots = records; renderDirectory();", app);
+  assert.deepEqual(
+    elements["directory-rows"].children.map((row) => row.children[0].textContent),
+    ["Engel Baby Twin Sisters", "Haller Sisters", "Haller Sisters", "Smith, Jane"],
+  );
+});
