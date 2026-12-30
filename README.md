@@ -44,4 +44,6 @@ file.
 When a section is selected, its plot layout distinguishes fully occupied plots
 in red, veterans in blue, reserved plots in purple, and Gold Star Mothers in
 gold. Split grave records are shown as two half-height plots within the shared
-grave space.
+grave space. When a plot has a marker image link in the workbook, the section
+details show a thumbnail that opens the full image. Reserved plots do not show
+marker images in the map.

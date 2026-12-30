@@ -259,13 +259,33 @@ function renderSectionDetails(section, group, data) {
 
   for (const plot of group) {
     const detail = makeElement("div", undefined, "plot-detail");
+    const info = makeElement("div", undefined, "plot-detail-info");
     const name = mapPlotName(plot);
     const heading = makeElement("h4", `${plotNumber(plot)}${name ? ` · ${name}` : ""}`);
-    detail.append(heading);
-    detail.append(makeElement("p", detailCategoryLabel(plot)));
+    info.append(heading);
+    info.append(makeElement("p", detailCategoryLabel(plot)));
     const dates = [plot.birthDate && `Born: ${plot.birthDate}`, plot.deathDate && `Died: ${plot.deathDate}`]
       .filter(Boolean).join(" · ");
-    if (dates) detail.append(makeElement("p", dates));
+    if (dates) info.append(makeElement("p", dates));
+    detail.append(info);
+    const photo = String(plot.tombstone || "").trim();
+    if (photo && normalize(photo) !== "n/a" && !isReserved(plot)) {
+      const link = makeLink(photo, "View marker");
+      if (link.tagName === "A") {
+        link.className = "plot-photo";
+        const image = document.createElement("img");
+        image.src = link.href;
+        image.alt = `Marker for ${name || `plot ${plotNumber(plot)}`}`;
+        image.loading = "lazy";
+        image.addEventListener("error", () => {
+          link.textContent = "Marker photo unavailable";
+        });
+        link.replaceChildren(image);
+        detail.append(link);
+      } else {
+        detail.append(makeElement("span", "Marker photo unavailable", "plot-photo-error"));
+      }
+    }
     card.append(detail);
   }
 }

@@ -207,7 +207,10 @@ input:focus, select:focus, button:focus-visible, a:focus-visible, .section-tile:
     #f4f6f1;
   background-size: 12px 12px;
 }
-.plot-detail { padding: 6px 0; border-top: 1px solid var(--line); }
+.plot-detail { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.plot-detail-info { flex: 1; min-width: 0; }
+.plot-photo, .plot-photo-error { flex: 0 0 100px; margin-top: 8px; color: var(--forest); }
+.plot-photo img { display: block; width: 100%; max-height: 100px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: #edf1e9; }
 .detail-legend { display: flex; flex-wrap: wrap; gap: 7px 10px; padding: 11px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: .68rem; }
 .detail-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .detail-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--closed); }
