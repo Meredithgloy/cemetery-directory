@@ -488,7 +488,7 @@ function setupTabs() {
 
 async function start() {
   try {
-    const response = await fetch("data/plots.json");
+    const response = await fetch("data/plots.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`Unable to load directory data (${response.status}).`);
     const data = await response.json();
     plots = data.plots;

@@ -29,6 +29,32 @@ test("other records retain last-name-first display", () => {
   assert.equal(app.displayDirectoryName({ section: "36", subSection: "7", name: "Jane Smith" }), "Smith, Jane");
 });
 
+test("the directory fetches current data instead of a cached response", async () => {
+  let fetchOptions;
+  const original = {
+    fetch: app.fetch,
+    createSectionMap: app.createSectionMap,
+    setupFilters: app.setupFilters,
+    renderDirectory: app.renderDirectory,
+    setupTabs: app.setupTabs,
+  };
+  app.fetch = async (_url, options) => {
+    fetchOptions = options;
+    return { ok: true, json: async () => ({ plots: [] }) };
+  };
+  app.createSectionMap = () => {};
+  app.setupFilters = () => {};
+  app.renderDirectory = () => {};
+  app.setupTabs = () => {};
+
+  try {
+    await app.start();
+    assert.equal(fetchOptions.cache, "no-store");
+  } finally {
+    Object.assign(app, original);
+  }
+});
+
 test("the directory renders the three sisters rows in their sorted positions", () => {
   function element() {
     return {
