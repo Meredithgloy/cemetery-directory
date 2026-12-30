@@ -56,6 +56,15 @@ function displayNameByLastName(name) {
   return `${surname}${given ? `, ${given}` : ""}${suffix ? ` ${suffix}` : ""}`;
 }
 
+function displayDirectoryName(plot) {
+  const originalNames = {
+    "26-1": "Engel Baby Twin Sisters",
+    "36-7": "Haller Sisters",
+    "36-8": "Haller Sisters",
+  };
+  return originalNames[plotNumber(plot)] === plot.name ? plot.name : displayNameByLastName(plot.name);
+}
+
 function directoryNameSortParts(name) {
   const parts = nameSortParts(name);
   if (["Engel Baby Twin Sisters", "Haller Sisters"].includes(name)) {
@@ -389,7 +398,7 @@ function renderDirectory() {
   rows.replaceChildren();
   for (const plot of visible) {
     const row = document.createElement("tr");
-    appendTableCell(row, displayNameByLastName(plot.name), "name-cell");
+    appendTableCell(row, displayDirectoryName(plot), "name-cell");
     appendTableCell(row, plotNumber(plot));
     const status = appendTableCell(row, statusText(plot));
     addBadge(status, affiliation(plot));
