@@ -43,9 +43,9 @@ function nameSortParts(name) {
   return [surname, parts.join(" "), suffix];
 }
 
-function compareNamesByLastName(a, b) {
-  const aParts = nameSortParts(a.name);
-  const bParts = nameSortParts(b.name);
+function compareDirectoryNames(a, b) {
+  const aParts = directoryNameSortParts(a.name);
+  const bParts = directoryNameSortParts(b.name);
   return aParts[0].localeCompare(bParts[0], undefined, { sensitivity: "base" })
     || aParts[1].localeCompare(bParts[1], undefined, { sensitivity: "base" })
     || aParts[2].localeCompare(bParts[2], undefined, { sensitivity: "base" });
@@ -54,6 +54,14 @@ function compareNamesByLastName(a, b) {
 function displayNameByLastName(name) {
   const [surname, given, suffix] = nameSortParts(name);
   return `${surname}${given ? `, ${given}` : ""}${suffix ? ` ${suffix}` : ""}`;
+}
+
+function directoryNameSortParts(name) {
+  const parts = nameSortParts(name);
+  if (["Engel Baby Twin Sisters", "Haller Sisters"].includes(name)) {
+    return [parts[1], parts[0], parts[2]];
+  }
+  return parts;
 }
 
 function affiliation(plot) {
@@ -80,6 +88,14 @@ function addBadge(parent, kind) {
 
 function statusText(plot) {
   return plot.status || "Status not recorded";
+}
+
+function isReserved(plot) {
+  return normalize(plot.status).includes("reserved");
+}
+
+function mapPlotName(plot) {
+  return isReserved(plot) ? "" : plot.name;
 }
 
 function mapCategory(plot) {
@@ -196,7 +212,8 @@ function createPlotLayout(section, group, data) {
     label.setAttribute("y", String(position.y + position.height / 2 + .6));
     label.textContent = plot.subSection;
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = `${plotNumber(plot)}${plot.name ? ` · ${plot.name}` : ""} · ${detailCategoryLabel(plot)}`;
+    const name = mapPlotName(plot);
+    title.textContent = `${plotNumber(plot)}${name ? ` · ${name}` : ""} · ${detailCategoryLabel(plot)}`;
     tile.append(rect, label, title);
     svg.append(tile);
   }
@@ -233,7 +250,8 @@ function renderSectionDetails(section, group, data) {
 
   for (const plot of group) {
     const detail = makeElement("div", undefined, "plot-detail");
-    const heading = makeElement("h4", `${plotNumber(plot)}${plot.name ? ` · ${plot.name}` : ""}`);
+    const name = mapPlotName(plot);
+    const heading = makeElement("h4", `${plotNumber(plot)}${name ? ` · ${name}` : ""}`);
     detail.append(heading);
     detail.append(makeElement("p", detailCategoryLabel(plot)));
     const dates = [plot.birthDate && `Born: ${plot.birthDate}`, plot.deathDate && `Died: ${plot.deathDate}`]
@@ -327,7 +345,9 @@ function createSectionMap(data) {
     for (const tile of svg.querySelectorAll(".section-tile")) {
       const group = sectionGroups.get(tile.dataset.section) || [];
       const matches = !query || tile.dataset.section.includes(query)
-        || group.some((plot) => `${plotNumber(plot)} ${plot.name}`.toLowerCase().includes(query));
+        || group.some((plot) =>
+          `${plotNumber(plot)} ${mapPlotName(plot)}`.toLowerCase().includes(query),
+        );
       tile.style.opacity = matches ? "1" : ".18";
     }
   });
@@ -362,7 +382,7 @@ function visiblePlots() {
 function renderDirectory() {
   const rows = byId("directory-rows");
   const visible = visiblePlots().sort((a, b) =>
-    compareNamesByLastName(a, b)
+    compareDirectoryNames(a, b)
     || a.section.localeCompare(b.section, undefined, { numeric: true })
     || a.subSection.localeCompare(b.subSection, undefined, { numeric: true }),
   );
@@ -384,7 +404,7 @@ function renderDirectory() {
     if (marker) markerCell.append(marker);
     byId("directory-rows").append(row);
   }
-  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, sorted by last name.`;
+  byId("record-count").textContent = `Showing ${visible.length.toLocaleString()} of ${peoplePlots.length.toLocaleString()} occupied plots, sorted primarily by last name.`;
   byId("no-results").hidden = visible.length > 0;
 }
 
